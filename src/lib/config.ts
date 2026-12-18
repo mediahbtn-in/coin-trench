@@ -1,7 +1,7 @@
 // Branding placeholders: change these to your own name, links and colors.
 export const site = {
-  name: "Coin Trench",
-  title: "Coin Trench • Solana Trenches",
+  name: "Rugger",
+  title: "Rugger • Solana Trenches",
   description: "See new Pump.fun launches, follow live charts and trade Solana tokens.",
   twitter: "",
   telegram: "",

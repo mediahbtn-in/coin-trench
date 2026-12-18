@@ -1,10 +1,10 @@
-# Coin Trench
+# Rugger
 
 A real-time Solana "trenches" terminal: live Pump.fun launches, volume leaders and trending pools,
 candlestick charts, trades, and wallet swaps through Jupiter. Built with Next.js (App Router) and React.
 
-> Branding is placeholder. Change the name, title and links in `src/lib/config.ts`, the logo in
-> `src/components/TokenIcon.tsx` (`Logo`) and `src/app/icon.svg`, and colors at the top of `src/app/globals.css`.
+> Branding lives in `src/lib/config.ts` (name, title, links), `src/components/TokenIcon.tsx` (`Logo`),
+> `src/app/icon.svg` (favicon) and the color variables at the top of `src/app/globals.css` (accent `#a78bfa`).
 
 ## Features
 

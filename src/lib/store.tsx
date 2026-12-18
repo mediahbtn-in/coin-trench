@@ -31,7 +31,7 @@ export type ColumnId = "newPairs" | "pumpfun" | "trending";
 export const COLUMNS: { id: ColumnId; title: string; color: string; icon: "sprout" | "flame" | "trend" }[] = [
   { id: "newPairs", title: "New Pairs", color: "#72f6b1", icon: "sprout" },
   { id: "pumpfun", title: "Pump.fun Vol", color: "#ffb35c", icon: "flame" },
-  { id: "trending", title: "Trending", color: "#a78bfa", icon: "trend" },
+  { id: "trending", title: "Trending", color: "#4da3ff", icon: "trend" },
 ];
 
 export type Filters = {

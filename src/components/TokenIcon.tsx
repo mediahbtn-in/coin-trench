@@ -41,9 +41,16 @@ export function SolMark({ size = 10 }: { size?: number }) {
 export function Logo() {
   return (
     <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="9" fill="var(--accent)" />
-      <path d="M7 21.5 12.5 13l4.5 5 3.5-6.5L25 21.5" fill="none" stroke="#06140d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="20.5" cy="11.5" r="2.2" fill="#06140d" />
+      <defs>
+        <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#c4b0ff" />
+          <stop offset="1" stopColor="#8b5cf6" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="9" fill="url(#rg)" />
+      {/* "R" whose leg dumps down-right: the rug */}
+      <path d="M10.5 24V8.5h6.5a4.75 4.75 0 0 1 0 9.5h-6.5M16.2 18l5.8 5.8" fill="none" stroke="#150b2e" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M22.6 19.2v5.2h-5.2" fill="none" stroke="#150b2e" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

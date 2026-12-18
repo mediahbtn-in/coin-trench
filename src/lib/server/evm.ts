@@ -1,6 +1,6 @@
 import "server-only";
 import { CHAINS, isChain, type Chain, type ChainId } from "../chains";
-import { feeInfo } from "./fee";
+import { feeBps } from "./fee";
 import { UpstreamError } from "./http";
 
 /** KyberSwap's placeholder for the chain's native coin (must be lowercase). */
@@ -28,7 +28,7 @@ export function evmRpcUrl(c: Chain): string {
  * router in the same transaction. Buys pay it from the native coin spent; sells from the native coin received.
  */
 export function evmFee(): { bps: number; wallet: string | null; active: boolean } {
-  const { bps } = feeInfo();
+  const bps = feeBps();
   const w = process.env.EVM_FEE_WALLET?.trim();
   const wallet = isEvmAddr(w) ? w.toLowerCase() : null;
   return { bps, wallet, active: !!wallet && bps > 0 };

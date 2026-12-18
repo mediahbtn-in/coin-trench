@@ -50,7 +50,7 @@ Copy `.env.example` to `.env.local`:
 - `SOLANA_RPC_URL`: **set a private RPC in production** (Helius, QuickNode, Triton…). The public endpoint is heavily rate limited.
 - `COINGECKO_PRO_API_KEY` (optional): higher limits for charts, trades and trending.
 - `JUPITER_API_KEY` (optional): uses `api.jup.ag` instead of the free lite API.
-- `FEE_WALLET`: public address of the wallet that receives the swap fee, in SOL. Leave empty to charge nothing.
+- `FEE_WALLET`: public address of the wallet that receives the Solana swap fee (as Wrapped SOL; one-time setup at `/fees`). Leave empty to charge nothing.
 - `EVM_FEE_WALLET`: a `0x…` address that receives the fee on BNB Chain, Base and Ethereum (one address works on all three).
 - `FEE_BPS`: fee size in basis points for every network (default `100` = 1%, maximum 500).
 - `BSC_RPC_URL`, `BASE_RPC_URL`, `ETH_RPC_URL` (optional): private RPCs for EVM balances and receipts. Public ones are used otherwise.
@@ -90,14 +90,18 @@ Open http://localhost:3000.
 
 ## Swap fee
 
-When `FEE_WALLET` is set, every swap transaction includes one extra instruction: a plain SOL transfer from the trader
-to your fee wallet, in the same transaction as the swap (all or nothing).
+When `FEE_WALLET` is set, Solana swaps use Jupiter's built-in platform fee (`platformFeeBps` on the quote,
+`feeAccount` on the swap). The transaction is a standard Jupiter swap with no extra transfer, which wallet security
+scanners treat as normal.
 
-- **Buys**: `FEE_BPS` of the SOL spent, added on top (0.1 SOL buy at 1% = 0.001 SOL fee).
-- **Sells**: `FEE_BPS` of the SOL received, based on the quote.
-- The fee is shown in the trade review and Order details. The server computes it and builds the transaction, so it
-  can't be removed from the browser.
-- `/fees` on your site shows whether the fee is live and where it goes. No on-chain setup is needed.
+- The fee account is the Wrapped SOL (wSOL) account of `FEE_WALLET`, so the fee is always paid in SOL:
+  **buys** pay `FEE_BPS` of the SOL spent (included in the amount), **sells** pay `FEE_BPS` of the SOL received.
+- **One-time setup**: that wSOL account must exist (about 0.002 SOL rent). Open `/fees`, connect the fee wallet and press
+  "Create fee account". Until it exists, swaps run without a fee.
+- Fees arrive as "Wrapped SOL" in the fee wallet; swap or unwrap them to SOL whenever you like.
+- The server checks every quote still carries the fee and sets the fee account itself, so it can't be removed or
+  redirected from the browser.
+- `/fees` on your site shows whether the fee is live and where it goes.
 
 On **BNB Chain, Base and Ethereum**, set `EVM_FEE_WALLET` and the KyberSwap router pays `FEE_BPS` to it inside the swap:
 

@@ -14,11 +14,12 @@ export async function GET(req: Request) {
   if (!isMint(inputMint) || !isMint(outputMint) || !/^\d{1,20}$/.test(amount) || amount === "0") {
     return Response.json({ error: "Invalid quote request" }, { status: 400 });
   }
-  // Leave room in the transaction for the fee transfer instruction.
-  const maxAccounts = feeInfo().active ? "&maxAccounts=54" : "";
+  // Jupiter's platform fee: the swap route reserves FEE_BPS for the fee account given at /api/swap.
+  const fee = await feeInfo();
+  const feeParam = fee.active ? `&platformFeeBps=${fee.bps}` : "";
   try {
     const q = await jup<Record<string, unknown>>(
-      `/swap/v1/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${amount}&slippageBps=${slippageBps}&restrictIntermediateTokens=true${maxAccounts}`,
+      `/swap/v1/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${amount}&slippageBps=${slippageBps}&restrictIntermediateTokens=true${feeParam}`,
       0,
     );
     return Response.json(q, { headers: { "cache-control": "no-store" } });

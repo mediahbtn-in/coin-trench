@@ -119,13 +119,19 @@ export function SwapPanel({ token, autoFocus }: { token: TokenDetail; autoFocus?
   const impact = quote ? Number(quote.priceImpactPct) * 100 : null;
   const route = quote ? [...new Set(quote.routePlan.map((r) => r.swapInfo.label).filter(Boolean))].join(" → ") : "";
   const outSym = side === "buy" ? token.symbol : "SOL";
-  // Platform fee in SOL: share of SOL spent on buys, of SOL received on sells.
-  const feeSol = feeBps && quote ? (side === "buy" ? Number(quote.inAmount) / 1e9 : Number(quote.outAmount) / 1e9) * (feeBps / 10000) : 0;
-  const netOut = side === "sell" && outUi != null ? outUi - feeSol : outUi;
+  // Jupiter platform fee, in SOL: taken from the SOL spent on buys (included in the amount, not added on top) and from
+  // the SOL received on sells. Quoted amounts are already after the fee.
+  const feeSol =
+    feeBps && quote
+      ? side === "buy"
+        ? (Number(quote.inAmount) / 1e9) * (feeBps / 10000)
+        : (Number(quote.outAmount) / 1e9) * (feeBps / (10000 - feeBps))
+      : 0;
+  const netOut = outUi;
 
   const problem = (() => {
     if (!address) return null;
-    if (side === "buy" && sol != null && Number(amount) * (1 + feeBps / 10000) + FEE_RESERVE > sol) return "Not enough SOL (keep ~0.003 for fees)";
+    if (side === "buy" && sol != null && Number(amount) + FEE_RESERVE > sol) return "Not enough SOL (keep ~0.003 for fees)";
     if (side === "sell" && bal && bal.raw === BigInt(0)) return `You hold no ${token.symbol}`;
     return null;
   })();

@@ -6,5 +6,5 @@ import { evmFee } from "@/lib/server/evm";
 export async function GET(req: Request) {
   const blocked = await guard(req, "data");
   if (blocked) return blocked;
-  return Response.json({ ...feeInfo(), evm: evmFee() }, { headers: { "cache-control": "public, s-maxage=60" } });
+  return Response.json({ ...(await feeInfo()), evm: evmFee() }, { headers: { "cache-control": "public, s-maxage=20" } });
 }

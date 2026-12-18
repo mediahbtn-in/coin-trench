@@ -35,6 +35,13 @@ export function SwapPanel({ token, autoFocus }: { token: TokenDetail; autoFocus?
   const [stage, setStage] = useState<"idle" | "review" | "building" | "signing" | "confirming">("idle");
   const [details, setDetails] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const [feeBps, setFeeBps] = useState(0);
+  useEffect(() => {
+    fetch("/api/fee")
+      .then((r) => r.json())
+      .then((f) => setFeeBps(f.active ? f.bps : 0))
+      .catch(() => {});
+  }, []);
   const dec = bal?.dec ?? token.dec ?? 6;
 
   useEffect(() => {
@@ -112,10 +119,13 @@ export function SwapPanel({ token, autoFocus }: { token: TokenDetail; autoFocus?
   const impact = quote ? Number(quote.priceImpactPct) * 100 : null;
   const route = quote ? [...new Set(quote.routePlan.map((r) => r.swapInfo.label).filter(Boolean))].join(" → ") : "";
   const outSym = side === "buy" ? token.symbol : "SOL";
+  // Platform fee in SOL: share of SOL spent on buys, of SOL received on sells.
+  const feeSol = feeBps && quote ? (side === "buy" ? Number(quote.inAmount) / 1e9 : Number(quote.outAmount) / 1e9) * (feeBps / 10000) : 0;
+  const netOut = side === "sell" && outUi != null ? outUi - feeSol : outUi;
 
   const problem = (() => {
     if (!address) return null;
-    if (side === "buy" && sol != null && Number(amount) + FEE_RESERVE > sol) return "Not enough SOL (keep ~0.003 for fees)";
+    if (side === "buy" && sol != null && Number(amount) * (1 + feeBps / 10000) + FEE_RESERVE > sol) return "Not enough SOL (keep ~0.003 for fees)";
     if (side === "sell" && bal && bal.raw === BigInt(0)) return `You hold no ${token.symbol}`;
     return null;
   })();
@@ -235,15 +245,16 @@ export function SwapPanel({ token, autoFocus }: { token: TokenDetail; autoFocus?
       )}
       <div className="kv small">
         <span>Est. receive</span>
-        <b>{loading && !quote ? "…" : qErr ? <span className="red">{qErr}</span> : outUi != null ? `${num(outUi)} ${outSym}` : "—"}</b>
+        <b>{loading && !quote ? "…" : qErr ? <span className="red">{qErr}</span> : netOut != null ? `${num(netOut)} ${outSym}` : "—"}</b>
       </div>
 
       {stage === "review" && quote && (
         <div className="review">
           <div className="kv"><span>You pay</span><b>{side === "buy" ? `${amount} SOL` : `${num((bal?.ui ?? 0) * sellPct / 100)} ${token.symbol}`}</b></div>
-          <div className="kv"><span>You receive (est.)</span><b>{num(outUi)} {outSym}</b></div>
+          <div className="kv"><span>You receive (est.)</span><b>{num(netOut)} {outSym}</b></div>
           <div className="kv"><span>Minimum received</span><b>{num(minUi)} {outSym}</b></div>
           <div className="kv"><span>Price impact</span><b className={impact != null && impact > 5 ? "red" : ""}>{impact?.toFixed(2)}%</b></div>
+          {feeBps > 0 && <div className="kv"><span>Platform fee ({feeBps / 100}%)</span><b>{feeSol.toFixed(6)} SOL</b></div>}
           <p className="warn">Memecoins are extremely risky and can lose all value. Only trade what you can afford to lose.</p>
         </div>
       )}
@@ -278,6 +289,7 @@ export function SwapPanel({ token, autoFocus }: { token: TokenDetail; autoFocus?
       {details && (
         <div className="order">
           <div className="kv"><span>Slippage</span><b>{settings.slippage}%</b></div>
+          <div className="kv"><span>Platform fee</span><b>{feeBps ? `${feeBps / 100}%${feeSol ? ` · ${feeSol.toFixed(6)} SOL` : ""}` : "None"}</b></div>
           <div className="kv"><span>Max priority fee</span><b>{settings.priorityMax} SOL</b></div>
           <div className="kv"><span>Price impact</span><b>{impact == null ? "—" : `${impact.toFixed(2)}%`}</b></div>
           <div className="kv"><span>Minimum received</span><b>{minUi == null ? "—" : `${num(minUi)} ${outSym}`}</b></div>

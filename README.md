@@ -39,6 +39,8 @@ Copy `.env.example` to `.env.local`:
 - `SOLANA_RPC_URL`: **set a private RPC in production** (Helius, QuickNode, Triton…). The public endpoint is heavily rate limited.
 - `COINGECKO_PRO_API_KEY` (optional): higher limits for charts, trades and trending.
 - `JUPITER_API_KEY` (optional): uses `api.jup.ag` instead of the free lite API.
+- `FEE_WALLET`: public address of the wallet that receives the swap fee, in SOL. Leave empty to charge nothing.
+- `FEE_BPS`: fee size in basis points (default `100` = 1%, maximum 500).
 - `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (recommended): shared rate limiting across all serverless
   instances. Free tier at upstash.com. Without them each instance keeps its own in-memory counter.
 - `ALLOWED_ORIGINS` (optional): extra domains allowed to call the API from a browser, comma separated.
@@ -72,6 +74,17 @@ Open http://localhost:3000.
 1. Import this repository in Vercel (framework preset: Next.js, no extra settings).
 2. Add the environment variables above in Project → Settings → Environment Variables.
 3. Deploy.
+
+## Swap fee
+
+When `FEE_WALLET` is set, every swap transaction includes one extra instruction: a plain SOL transfer from the trader
+to your fee wallet, in the same transaction as the swap (all or nothing).
+
+- **Buys**: `FEE_BPS` of the SOL spent, added on top (0.1 SOL buy at 1% = 0.001 SOL fee).
+- **Sells**: `FEE_BPS` of the SOL received, based on the quote.
+- The fee is shown in the trade review and Order details. The server computes it and builds the transaction, so it
+  can't be removed from the browser.
+- `/fees` on your site shows whether the fee is live and where it goes. No on-chain setup is needed.
 
 ## How swaps work
 

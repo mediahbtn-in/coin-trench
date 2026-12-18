@@ -104,7 +104,7 @@ function WalletModal({ onClose }: { onClose: () => void }) {
     setMobile(isMobile());
     setHref(location.href);
   }, []);
-  const known = WALLETS.map((k) => ({ ...k, w: wallets.find((w) => w.name.toLowerCase().startsWith(k.name.toLowerCase())) }));
+  const known = WALLETS.map((k) => ({ ...k, w: wallets.find((w) => w.name.toLowerCase().startsWith(k.match)) }));
   const others = wallets.filter((w) => !known.some((k) => k.w === w));
   const links = href ? openInWalletLinks(href) : [];
   const go = async (w: (typeof wallets)[number]) => {

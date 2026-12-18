@@ -52,6 +52,8 @@ export function openInWalletLinks(url: string): { name: string; href: string }[]
     { name: "Phantom", href: `https://phantom.app/ul/browse/${u}?ref=${ref}` },
     { name: "Solflare", href: `https://solflare.com/ul/v1/browse/${u}?ref=${ref}` },
     { name: "Backpack", href: `https://backpack.app/ul/v1/browse/${u}?ref=${ref}` },
+    // coin_id 501 = Solana, so Trust's in-app browser starts on the Solana network.
+    { name: "Trust Wallet", href: `https://link.trustwallet.com/open_url?coin_id=501&url=${u}` },
   ];
 }
 

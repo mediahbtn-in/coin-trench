@@ -13,7 +13,7 @@ candlestick charts, trades, and wallet swaps through Jupiter. Built with Next.js
 - **Hot ticker** of trending tokens and a **launch rail** fed live by the PumpPortal websocket.
 - **Token page**: TradingView Lightweight Charts candles (1m to 1d, price or market cap), trades, buys, sells,
   traders, window stats, token details and audit (mint/freeze authority, holders, top holders).
-- **Wallet + swaps**: Phantom, Solflare, Backpack and any Wallet Standard wallet. Buy and sell any token through
+- **Wallet + swaps**: Phantom, Solflare, Backpack, Trust Wallet and any Wallet Standard wallet. Buy and sell any token through
   Jupiter, with live quotes, slippage, priority fee cap, an optional review step, and on-chain confirmation.
 - **Watchlist, recent, price alerts (with browser notifications), compare (up to 4), hidden tokens, search** (`/` shortcut,
   by name, ticker or contract address). All saved in the visitor's browser.
@@ -55,7 +55,7 @@ Every `/api` route checks two things before calling an upstream service:
 
 ## Phone wallets
 
-- **iPhone and Android browsers**: Connect Wallet offers "Open in app" for Phantom, Solflare and Backpack. It reopens
+- **iPhone and Android browsers**: Connect Wallet offers "Open in app" for Phantom, Solflare, Backpack and Trust Wallet. It reopens
   the current page inside the wallet's in-app browser, where connecting works as on desktop.
 - **Android Chrome**: Solana's Mobile Wallet Adapter also appears as "Use installed wallet app" and connects to any
   installed MWA-compatible wallet without leaving the browser.

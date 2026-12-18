@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>$TRENCH — Coin Trench | No Jeets Allowed</title>
+  <meta name="description" content="$TRENCH is a community memecoin for the ones who stay in the trenches. Paper hands get left behind." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪖</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span>NO JEETS ALLOWED</span><span>★</span><span>$TRENCH</span><span>★</span><span>HOLD THE LINE</span><span>★</span><span>PAPER HANDS GET LEFT BEHIND</span><span>★</span><span>DIG IN</span><span>★</span>
+      <span>NO JEETS ALLOWED</span><span>★</span><span>$TRENCH</span><span>★</span><span>HOLD THE LINE</span><span>★</span><span>PAPER HANDS GET LEFT BEHIND</span><span>★</span><span>DIG IN</span><span>★</span>
+    </div>
+  </div>
+
+  <header class="nav">
+    <a href="#top" class="logo"><span class="logo-mark">🪖</span> COIN TRENCH</a>
+    <nav>
+      <a href="#about">About</a>
+      <a href="#game">Jeet Test</a>
+      <a href="#tokenomics">Tokenomics</a>
+      <a href="#buy">How to Buy</a>
+      <a href="#roadmap">Roadmap</a>
+    </nav>
+    <a href="#buy" class="btn btn-small">Buy $TRENCH</a>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">A memecoin for the ones who stay</p>
+        <h1>DON'T BE A <span class="strike">JEETER</span><br /><span class="accent">DIG IN.</span></h1>
+        <p class="lead">
+          $TRENCH is a community token for everyone who has ever sold the bottom,
+          watched it 50x, and sworn "never again." This time you stay in the trench.
+        </p>
+        <div class="ca-box">
+          <span class="ca-label">CA</span>
+          <code id="ca">TRENCHxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxpump</code>
+          <button class="copy" id="copyCa" aria-label="Copy contract address">Copy</button>
+        </div>
+        <div class="hero-ctas">
+          <a href="#buy" class="btn">Buy $TRENCH</a>
+          <a href="#game" class="btn btn-ghost">Take the Jeet Test</a>
+        </div>
+        <div class="socials">
+          <a href="#" aria-label="X / Twitter">𝕏</a>
+          <a href="#" aria-label="Telegram">✈</a>
+          <a href="#" aria-label="Chart">📈</a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="mascot">
+          <div class="helmet"></div>
+          <div class="face"><span class="eye"></span><span class="eye"></span><span class="mouth"></span></div>
+          <div class="hands"><span>💎</span><span>💎</span></div>
+        </div>
+        <div class="dirt"></div>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <section class="stats">
+      <div class="stat"><span class="stat-num" data-count="1000000000">0</span><span class="stat-label">Total Supply</span></div>
+      <div class="stat"><span class="stat-num">0%</span><span class="stat-label">Buy / Sell Tax</span></div>
+      <div class="stat"><span class="stat-num">🔥</span><span class="stat-label">LP Burned</span></div>
+      <div class="stat"><span class="stat-num" id="jeetCount">0</span><span class="stat-label">Jeets Shamed (this session)</span></div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="section">
+      <h2 class="section-title">WHAT IS A <span class="accent">JEETER?</span></h2>
+      <div class="cards">
+        <article class="card">
+          <div class="card-icon">🧻</div>
+          <h3>Paper Hands</h3>
+          <p>Sells at the first red candle. Buys back 3x higher. Repeats weekly.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">🏃</div>
+          <h3>Exit Sprinter</h3>
+          <p>Takes 20% profit and posts about it like they just retired.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">😭</div>
+          <h3>Chart Crier</h3>
+          <p>"Dev is selling." The dev is not selling. The jeeter is selling.</p>
+        </article>
+        <article class="card card-hero">
+          <div class="card-icon">🪖</div>
+          <h3>The Trencher</h3>
+          <p>Buys the dip, holds the line, and never tells the group chat when they're scared.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section id="game" class="section game-section">
+      <h2 class="section-title">THE <span class="accent">JEET TEST</span></h2>
+      <p class="section-sub">Hold the button while the chart goes wild. Let go and you jeet. How long can you last?</p>
+
+      <div class="game">
+        <div class="game-screen">
+          <canvas id="chart" width="720" height="300"></canvas>
+          <div class="game-hud">
+            <div><span class="hud-label">Price</span><span id="price">1.00x</span></div>
+            <div><span class="hud-label">Held</span><span id="time">0.0s</span></div>
+            <div><span class="hud-label">Best</span><span id="best">0.0s</span></div>
+          </div>
+          <div class="game-msg" id="gameMsg">Press &amp; hold to enter the trench</div>
+        </div>
+        <button class="hold-btn" id="holdBtn">HOLD 💎</button>
+        <p class="game-hint">Tip: you can also hold the space bar.</p>
+      </div>
+    </section>
+
+    <!-- TOKENOMICS -->
+    <section id="tokenomics" class="section">
+      <h2 class="section-title">TOKEN<span class="accent">OMICS</span></h2>
+      <div class="tokenomics">
+        <div class="donut" aria-hidden="true">
+          <div class="donut-hole"><span>1B</span><small>$TRENCH</small></div>
+        </div>
+        <ul class="alloc">
+          <li><span class="swatch s1"></span><strong>90%</strong> Liquidity Pool <em>(burned)</em></li>
+          <li><span class="swatch s2"></span><strong>5%</strong> Community &amp; Raids</li>
+          <li><span class="swatch s3"></span><strong>5%</strong> CEX Listings</li>
+          <li class="alloc-note">No team wallet. No presale. No taxes. Just the trench.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- HOW TO BUY -->
+    <section id="buy" class="section">
+      <h2 class="section-title">HOW TO <span class="accent">BUY</span></h2>
+      <ol class="steps">
+        <li class="step"><span class="step-n">1</span><h3>Get a Wallet</h3><p>Download Phantom or any Solana wallet from its official site.</p></li>
+        <li class="step"><span class="step-n">2</span><h3>Get SOL</h3><p>Buy SOL on an exchange and send it to your wallet.</p></li>
+        <li class="step"><span class="step-n">3</span><h3>Swap</h3><p>Open a DEX, paste the $TRENCH contract address, and swap.</p></li>
+        <li class="step"><span class="step-n">4</span><h3>Dig In</h3><p>Close the chart app. Touch grass. Do not jeet.</p></li>
+      </ol>
+    </section>
+
+    <!-- ROADMAP -->
+    <section id="roadmap" class="section">
+      <h2 class="section-title">ROAD<span class="accent">MAP</span></h2>
+      <div class="roadmap">
+        <div class="phase done"><span class="phase-tag">Phase 1</span><h3>Dig the Trench</h3><p>Launch, burn LP, survive the first wave of jeeters.</p></div>
+        <div class="phase"><span class="phase-tag">Phase 2</span><h3>Hold the Line</h3><p>Community raids, meme contests, trending lists.</p></div>
+        <div class="phase"><span class="phase-tag">Phase 3</span><h3>Fortify</h3><p>CEX listings, partnerships, a Jeet Hall of Shame.</p></div>
+        <div class="phase"><span class="phase-tag">Phase 4</span><h3>Over the Top</h3><p>The jeeters buy back in. We say nothing. We just smile.</p></div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section">
+      <h2 class="section-title">F<span class="accent">A</span>Q</h2>
+      <div class="faq">
+        <details><summary>Is $TRENCH a good investment?</summary><p>It is a memecoin. It has no intrinsic value and no promise of returns. Only spend what you are fine losing.</p></details>
+        <details><summary>Who is the team?</summary><p>There is no team allocation. $TRENCH belongs to the community in the trench.</p></details>
+        <details><summary>What if I already jeeted?</summary><p>Everyone jeets once. The trench accepts redemption arcs.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a href="#top" class="logo"><span class="logo-mark">🪖</span> COIN TRENCH</a>
+    <p class="disclaimer">
+      $TRENCH is a memecoin with no intrinsic value or expectation of financial return. There is no formal team or roadmap
+      commitment. The coin is for entertainment purposes only. Nothing on this site is financial advice.
+    </p>
+    <p class="copy-line">© <span id="year"></span> Coin Trench. Stay in the trench.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>

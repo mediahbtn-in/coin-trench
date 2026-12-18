@@ -372,7 +372,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 }
 @media (max-width: 640px) {
   .top { padding: 0 10px; gap: 8px; }
-  .brand span, .connect span, .chain { display: none; }
+  .brand span, .connect span { display: none; }
   .brand { margin-right: 0; }
   .search kbd { display: none; }
   .results { width: calc(100vw - 20px); right: auto; left: 0; position: fixed; top: 58px; left: 10px; }
@@ -405,3 +405,9 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .fee-step b { display: block; margin-bottom: 4px; }
 .fee-step .primary { margin-top: 12px; }
 .fee-step a { color: var(--accent); display: inline-flex; align-items: center; gap: 3px; }
+
+/* network picker */
+.chain-pick .menu { right: auto; left: 0; min-width: 190px; }
+@media (max-width: 720px) { .chain-pick .menu { left: auto; right: -60px; } .chip.chain { padding: 0 8px; gap: 4px; } }
+.chain-pick .menu button small { margin-left: auto; padding: 0; }
+@media (max-width: 720px) { .chain-short { display: none; } }

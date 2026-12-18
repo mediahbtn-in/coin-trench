@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { colorFor, initials } from "@/lib/format";
+import { CHAINS, type ChainId } from "@/lib/chains";
 
-export function TokenIcon({ src, symbol, mint, size = 40, badge = true }: { src?: string | null; symbol: string; mint: string; size?: number; badge?: boolean }) {
+export function TokenIcon({ src, symbol, mint, size = 40, badge = true, chain = "sol" }: { src?: string | null; symbol: string; mint: string; size?: number; badge?: boolean; chain?: ChainId }) {
   const [broken, setBroken] = useState(false);
   return (
     <span className="ticon" style={{ width: size, height: size, fontSize: size * 0.42 }}>
@@ -17,10 +18,24 @@ export function TokenIcon({ src, symbol, mint, size = 40, badge = true }: { src?
       )}
       {badge && size >= 36 && (
         <span className="ticon-badge" aria-hidden>
-          <SolMark />
+          <ChainMark chain={chain} />
         </span>
       )}
     </span>
+  );
+}
+
+/** Small network mark: Solana's gradient bars, or a colored dot with the network's initial. */
+export function ChainMark({ chain, size = 10 }: { chain: ChainId; size?: number }) {
+  if (chain === "sol") return <SolMark size={size} />;
+  const c = CHAINS[chain];
+  return (
+    <svg width={size + 2} height={size + 2} viewBox="0 0 12 12" aria-hidden>
+      <circle cx="6" cy="6" r="6" fill={c.color} />
+      <text x="6" y="8.6" textAnchor="middle" fontSize="7.5" fontWeight="800" fill={chain === "bsc" ? "#111" : "#fff"} fontFamily="system-ui, sans-serif">
+        {c.name[0]}
+      </text>
+    </svg>
   );
 }
 

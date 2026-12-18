@@ -19,7 +19,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { COLUMNS, applyFilters, sortTokens, useApp, useNow, type ColumnId, type SortKey } from "@/lib/store";
+import { CHAINS, COLUMNS, applyFilters, sortTokens, useApp, useNow, type ColumnId, type SortKey } from "@/lib/store";
 import { WINDOWS, type Token } from "@/lib/types";
 import { TokenCard } from "./TokenCard";
 
@@ -36,10 +36,10 @@ const SORTS: { id: SortKey; label: string }[] = [
 const ICONS = { sprout: Sprout, flame: Flame, trend: TrendingUp };
 
 export function useColumnTokens(id: ColumnId): Token[] {
-  const { feed, launches } = useApp();
+  const { feed, launches, chain } = useApp();
   return useMemo(() => {
-    if (!feed && id !== "newPairs") return [];
-    if (id === "newPairs") {
+    if (!feed && (id !== "newPairs" || chain !== "sol")) return [];
+    if (id === "newPairs" && chain === "sol") {
       const fromFeed = feed?.columns.newPairs || [];
       const seen = new Set(fromFeed.map((t) => t.mint));
       return [...launches.filter((t) => !seen.has(t.mint)), ...fromFeed]
@@ -47,11 +47,18 @@ export function useColumnTokens(id: ColumnId): Token[] {
         .slice(0, 60);
     }
     return feed!.columns[id];
-  }, [feed, launches, id]);
+  }, [feed, launches, id, chain]);
+}
+
+/** Column title on the current network: the middle column is Pump.fun on Solana and top volume elsewhere. */
+export function useColTitle() {
+  const { chain } = useApp();
+  return (id: ColumnId) => (id === "pumpfun" ? CHAINS[chain].volTitle : COLUMNS.find((c) => c.id === id)!.title);
 }
 
 export function Board({ only, title = "Trenches" }: { only?: ColumnId; title?: string }) {
   const app = useApp();
+  const colTitle = useColTitle();
   const { display, setDisplay, window: w, setWindow } = app;
   const [focus, setFocus] = useState<ColumnId | null>(only || null);
   const [mobileCol, setMobileCol] = useState<ColumnId>(only || "newPairs");
@@ -115,7 +122,7 @@ export function Board({ only, title = "Trenches" }: { only?: ColumnId; title?: s
                     checked={display.columns[c.id]}
                     onChange={(e) => setDisplay({ ...display, columns: { ...display.columns, [c.id]: e.target.checked } })}
                   />
-                  {c.title}
+                  {colTitle(c.id)}
                 </label>
               ))}
               <small>Cards</small>
@@ -149,7 +156,7 @@ export function Board({ only, title = "Trenches" }: { only?: ColumnId; title?: s
         <div className="mobile-tabs seg" role="tablist">
           {COLUMNS.map((c) => (
             <button key={c.id} className={mobileCol === c.id ? "on" : ""} onClick={() => setMobileCol(c.id)}>
-              {c.title}
+              {colTitle(c.id)}
             </button>
           ))}
         </div>
@@ -195,6 +202,7 @@ function RefreshButton() {
 function Column({ id, focused, canUnfocus, mobileHidden, onFocus }: { id: ColumnId; focused: boolean; canUnfocus: boolean; mobileHidden: boolean; onFocus: () => void }) {
   const app = useApp();
   const meta = COLUMNS.find((c) => c.id === id)!;
+  const title = useColTitle()(id);
   const Icon = ICONS[meta.icon];
   const raw = useColumnTokens(id);
   const paused = !!app.paused[id];
@@ -223,7 +231,7 @@ function Column({ id, focused, canUnfocus, mobileHidden, onFocus }: { id: Column
     <div className={"column" + (mobileHidden ? " m-hide" : "")}>
       <div className="colhead">
         <Icon size={17} color={meta.color} />
-        {meta.title} <small>{list.length}</small>
+        {title} <small>{list.length}</small>
         {paused && <span className="paused-tag">Paused</span>}
         <div className="spacer" />
         {canUnfocus && (
@@ -234,7 +242,7 @@ function Column({ id, focused, canUnfocus, mobileHidden, onFocus }: { id: Column
         <button title={paused ? "Resume feed" : "Pause feed"} className={paused ? "on" : ""} onClick={() => app.togglePause(id)}>
           {paused ? <Play size={15} /> : <Pause size={15} />}
         </button>
-        <button title={`Filter ${meta.title}`} className={colF ? "on" : ""} onClick={() => app.openModal({ kind: "filters", column: id })}>
+        <button title={`Filter ${title}`} className={colF ? "on" : ""} onClick={() => app.openModal({ kind: "filters", column: id })}>
           <ListFilter size={15} />
         </button>
       </div>

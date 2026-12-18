@@ -8,6 +8,8 @@ import { useApp, useNow } from "@/lib/store";
 import { age, num, pct, price as fmtPrice, short, usd } from "@/lib/format";
 import { WINDOWS, type Candle, type TokenDetail, type Trade, type Window } from "@/lib/types";
 import { useColumnTokens } from "./Board";
+import { CHAINS, isChain, tokenHref, type ChainId } from "@/lib/chains";
+import { EvmSwapPanel, TronTrade } from "./EvmSwapPanel";
 import { PriceChart } from "./PriceChart";
 import { SwapPanel } from "./SwapPanel";
 import { TokenIcon } from "./TokenIcon";
@@ -53,15 +55,25 @@ export function TokenView({ mint }: { mint: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const now = useNow();
-  const { data: token, error } = usePoll<TokenDetail>(`/api/token/${mint}`, 12000);
+  const c0 = params.get("c");
+  const chain: ChainId = isChain(c0) ? c0 : "sol";
+  const net = CHAINS[chain];
+  const ex = net.explorer;
+  const { data: token, error } = usePoll<TokenDetail>(`/api/token/${mint}?chain=${chain}`, 12000);
   const [tf, setTf] = useState<(typeof TFS)[number]>("1m");
   const [mode, setMode] = useState<"price" | "mc">("price");
   const [statW, setStatW] = useState<Window>("h1");
   const pool = token?.pool || null;
-  const { data: candles, error: cErr } = usePoll<Candle[]>(pool ? `/api/ohlcv?pool=${pool}&tf=${tf}` : null, tf === "1m" ? 15000 : 30000);
-  const { data: trades } = usePoll<Trade[]>(pool ? `/api/trades?pool=${pool}` : null, 7000);
+  const { data: candles, error: cErr } = usePoll<Candle[]>(pool ? `/api/ohlcv?chain=${chain}&pool=${pool}&tf=${tf}` : null, tf === "1m" ? 15000 : 30000);
+  const { data: trades } = usePoll<Trade[]>(pool ? `/api/trades?chain=${chain}&pool=${pool}` : null, 7000);
   const [tab, setTab] = useState<"all" | "buy" | "sell" | "traders">("all");
   const side = useColumnTokens("trending");
+
+  // Opening a token on another network moves the board to that network too.
+  useEffect(() => {
+    if (app.chain !== chain) app.setChain(chain);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chain]);
 
   useEffect(() => {
     if (token) app.addRecent(token);
@@ -80,7 +92,7 @@ export function TokenView({ mint }: { mint: string }) {
         <p className="mono muted">{mint}</p>
         <div className="row-gap">
           <button className="chip" onClick={() => router.refresh()}>Try again</button>
-          <a className="chip" href={`https://solscan.io/token/${mint}`} target="_blank" rel="noopener">Solscan <ArrowUpRight size={14} /></a>
+          <a className="chip" href={ex.token(mint)} target="_blank" rel="noopener">{ex.name} <ArrowUpRight size={14} /></a>
           <Link className="primary" href="/">Back to Trenches</Link>
         </div>
       </main>
@@ -96,7 +108,7 @@ export function TokenView({ mint }: { mint: string }) {
         <h3>Trending · 1h</h3>
         <div className="side-list">
           {side.slice(0, 25).map((t) => (
-            <Link key={t.mint} href={`/token/${t.mint}`} className={"side-item" + (t.mint === mint ? " on" : "")}>
+            <Link key={t.mint} href={tokenHref(t)} className={"side-item" + (t.mint === mint ? " on" : "")}>
               <TokenIcon src={t.img} symbol={t.symbol} mint={t.mint} size={36} badge={false} />
               <span>
                 <b>{t.symbol}</b>
@@ -115,14 +127,14 @@ export function TokenView({ mint }: { mint: string }) {
           </button>
           {token ? (
             <>
-              <TokenIcon src={token.img} symbol={token.symbol} mint={token.mint} size={42} badge={false} />
+              <TokenIcon src={token.img} symbol={token.symbol} mint={token.mint} chain={chain} size={42} />
               <div className="dname">
                 <div>
                   <b>{token.symbol}</b> <span className="muted">{token.name}</span>
                 </div>
                 <div className="muted small">
                   {age(token.created, now)} ·{" "}
-                  <button className="link" onClick={() => navigator.clipboard.writeText(mint).then(() => app.toast("Mint address copied", "ok"))}>
+                  <button className="link" onClick={() => navigator.clipboard.writeText(mint).then(() => app.toast("Contract address copied", "ok"))}>
                     {short(mint)} <Copy size={12} />
                   </button>
                   {token.website && (
@@ -202,7 +214,7 @@ export function TokenView({ mint }: { mint: string }) {
           </a>
         </div>
         <div className="scroll trades-wrap">
-          {tab === "traders" ? <Traders trades={trades || []} /> : <Trades trades={(trades || []).filter((t) => tab === "all" || t.kind === tab)} now={now} />}
+          {tab === "traders" ? <Traders trades={trades || []} chain={chain} /> : <Trades trades={(trades || []).filter((t) => tab === "all" || t.kind === tab)} now={now} chain={chain} />}
         </div>
       </section>
 
@@ -225,20 +237,29 @@ export function TokenView({ mint }: { mint: string }) {
               <div><small>Buys</small><b className="green">{num(s?.buys)}</b></div>
               <div><small>Sells</small><b className="red">{num(s?.sells)}</b></div>
             </div>
-            <SwapPanel token={token} autoFocus={params.get("buy") === "1"} />
+            {net.family === "solana" ? (
+              <SwapPanel token={token} autoFocus={params.get("buy") === "1"} />
+            ) : net.family === "evm" ? (
+              <EvmSwapPanel token={token} chain={chain} autoFocus={params.get("buy") === "1"} />
+            ) : (
+              <TronTrade token={token} />
+            )}
             <div className="tdetails">
               <h3>Token details</h3>
               <div className="kv"><span>Pool</span><b>{token.dex || token.launchpad || "—"}</b></div>
               <div className="kv"><span>Liquidity</span><b>{usd(token.liq)}</b></div>
               <div className="kv"><span>Holders</span><b>{num(token.holders)}</b></div>
               <div className="kv"><span>Top holders</span><b>{token.audit.topHolders == null ? "—" : `${token.audit.topHolders.toFixed(2)}%`}</b></div>
+              {token.gtScore != null && <div className="kv"><span>GeckoTerminal score</span><b>{token.gtScore.toFixed(0)} / 100</b></div>}
+              {chain === "sol" && <>
               <div className="kv"><span>Mint authority</span><b className={token.audit.mintDisabled === false ? "red" : ""}>{token.audit.mintDisabled == null ? "—" : token.audit.mintDisabled ? "Disabled" : "Enabled"}</b></div>
               <div className="kv"><span>Freeze authority</span><b className={token.audit.freezeDisabled === false ? "red" : ""}>{token.audit.freezeDisabled == null ? "—" : token.audit.freezeDisabled ? "Disabled" : "Enabled"}</b></div>
-              {token.dev && <div className="kv"><span>Creator</span><a href={`https://solscan.io/account/${token.dev}`} target="_blank" rel="noopener">{short(token.dev)} <ExternalLink size={12} /></a></div>}
-              <a className="green small" href={`https://solscan.io/token/${mint}`} target="_blank" rel="noopener">
-                View mint on Solscan <ArrowUpRight size={13} />
+              </>}
+              {token.dev && <div className="kv"><span>Creator</span><a href={ex.address(token.dev)} target="_blank" rel="noopener">{short(token.dev)} <ExternalLink size={12} /></a></div>}
+              <a className="green small" href={ex.token(mint)} target="_blank" rel="noopener">
+                View token on {ex.name} <ArrowUpRight size={13} />
               </a>
-              <p className="warn">Unverified tokens can lose all value. Check the mint before signing.</p>
+              <p className="warn">Unverified tokens can lose all value. Check the contract address before signing.</p>
             </div>
           </>
         )}
@@ -247,7 +268,7 @@ export function TokenView({ mint }: { mint: string }) {
   );
 }
 
-function Trades({ trades, now }: { trades: Trade[]; now: number }) {
+function Trades({ trades, now, chain }: { trades: Trade[]; now: number; chain: ChainId }) {
   if (!trades.length) return <p className="empty">No trades yet.</p>;
   return (
     <table className="trades">
@@ -265,7 +286,7 @@ function Trades({ trades, now }: { trades: Trade[]; now: number }) {
             <td className="r">{num(t.amount)}</td>
             <td className="r">{usd(t.usd)}</td>
             <td className="r">
-              <a href={`https://solscan.io/tx/${t.tx}`} target="_blank" rel="noopener">
+              <a href={CHAINS[chain].explorer.tx(t.tx)} target="_blank" rel="noopener">
                 {short(t.maker)} <ArrowUpRight size={11} />
               </a>
             </td>
@@ -276,7 +297,7 @@ function Trades({ trades, now }: { trades: Trade[]; now: number }) {
   );
 }
 
-function Traders({ trades }: { trades: Trade[] }) {
+function Traders({ trades, chain }: { trades: Trade[]; chain: ChainId }) {
   const rows = useMemo(() => {
     const m = new Map<string, { maker: string; buys: number; sells: number; bought: number; sold: number }>();
     for (const t of trades) {
@@ -304,7 +325,7 @@ function Traders({ trades }: { trades: Trade[] }) {
         {rows.map((r) => (
           <tr key={r.maker}>
             <td>
-              <a href={`https://solscan.io/account/${r.maker}`} target="_blank" rel="noopener">{short(r.maker)}</a>
+              <a href={CHAINS[chain].explorer.address(r.maker)} target="_blank" rel="noopener">{short(r.maker)}</a>
             </td>
             <td className="r green">{r.buys}</td>
             <td className="r">{usd(r.bought)}</td>

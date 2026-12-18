@@ -1,7 +1,8 @@
 # Rugger
 
-A real-time Solana "trenches" terminal: live Pump.fun launches, volume leaders and trending pools,
-candlestick charts, trades, and wallet swaps through Jupiter. Built with Next.js (App Router) and React.
+A real-time multi-chain "trenches" terminal for Solana, BNB Chain, Base, Ethereum and Tron: new pairs, volume leaders
+and trending pools, candlestick charts, trades, and wallet swaps (Jupiter on Solana, KyberSwap on the EVM chains).
+Built with Next.js (App Router) and React.
 
 > Branding lives in `src/lib/config.ts` (name, title, links), `src/components/TokenIcon.tsx` (`Logo`),
 > `src/app/icon.svg` (favicon) and the color variables at the top of `src/app/globals.css` (accent `#a78bfa`).
@@ -15,6 +16,13 @@ candlestick charts, trades, and wallet swaps through Jupiter. Built with Next.js
   traders, window stats, token details and audit (mint/freeze authority, holders, top holders).
 - **Wallet + swaps**: Phantom, Solflare, Backpack, Trust Wallet and any Wallet Standard wallet. Buy and sell any token through
   Jupiter, with live quotes, slippage, priority fee cap, an optional review step, and on-chain confirmation.
+- **Networks**: a picker in the header switches the whole site between Solana, BNB Chain, Base, Ethereum and Tron.
+  On EVM chains the middle column is "Top Volume" (24h). Token links carry the network (`/token/<address>?c=bsc`), and
+  the watchlist, recent, alerts and compare can mix tokens from different networks.
+- **EVM wallets + swaps**: MetaMask, Trust Wallet, Coinbase Wallet, Rabby and any EIP-6963 wallet. Buys and sells through
+  the KyberSwap aggregator, with automatic network switching, token approval on the first sell, and receipt tracking.
+- **Tron**: board, charts, trades, watchlist and alerts. There is no public swap API to route through, so trading opens
+  SunSwap with the token selected (no fee is earned there).
 - **Watchlist, recent, price alerts (with browser notifications), compare (up to 4), hidden tokens, search** (`/` shortcut,
   by name, ticker or contract address). All saved in the visitor's browser.
 
@@ -27,6 +35,9 @@ candlestick charts, trades, and wallet swaps through Jupiter. Built with Next.js
 | Live launch stream | PumpPortal websocket (browser) |
 | Quotes and swap transactions | Jupiter Swap API |
 | Balances, confirmations | Solana RPC (server-side proxy at `/api/rpc`) |
+| BNB Chain, Base, Ethereum, Tron boards, charts, trades, search | GeckoTerminal API |
+| EVM quotes and swap transactions | KyberSwap Aggregator API |
+| EVM balances, allowances, receipts | Public RPCs (server-side proxy at `/api/evm/rpc`) |
 
 All upstream calls go through the app's own `/api/*` routes, which cache responses (Next.js data cache plus
 `s-maxage` headers) so many visitors share a few upstream requests. GeckoTerminal's free tier is about 30 requests
@@ -40,7 +51,9 @@ Copy `.env.example` to `.env.local`:
 - `COINGECKO_PRO_API_KEY` (optional): higher limits for charts, trades and trending.
 - `JUPITER_API_KEY` (optional): uses `api.jup.ag` instead of the free lite API.
 - `FEE_WALLET`: public address of the wallet that receives the swap fee, in SOL. Leave empty to charge nothing.
-- `FEE_BPS`: fee size in basis points (default `100` = 1%, maximum 500).
+- `EVM_FEE_WALLET`: a `0x…` address that receives the fee on BNB Chain, Base and Ethereum (one address works on all three).
+- `FEE_BPS`: fee size in basis points for every network (default `100` = 1%, maximum 500).
+- `BSC_RPC_URL`, `BASE_RPC_URL`, `ETH_RPC_URL` (optional): private RPCs for EVM balances and receipts. Public ones are used otherwise.
 - `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (recommended): shared rate limiting across all serverless
   instances. Free tier at upstash.com. Without them each instance keeps its own in-memory counter.
 - `ALLOWED_ORIGINS` (optional): extra domains allowed to call the API from a browser, comma separated.
@@ -86,11 +99,22 @@ to your fee wallet, in the same transaction as the swap (all or nothing).
   can't be removed from the browser.
 - `/fees` on your site shows whether the fee is live and where it goes. No on-chain setup is needed.
 
+On **BNB Chain, Base and Ethereum**, set `EVM_FEE_WALLET` and the KyberSwap router pays `FEE_BPS` to it inside the swap:
+
+- **Buys**: from the BNB/ETH spent. **Sells**: from the BNB/ETH received (the quote shown is already after the fee).
+- KyberSwap does not lock the fee to a quote, so `/api/evm/build` overwrites it with the server's value before building:
+  the browser can't remove or redirect it. Fees arrive as native BNB or ETH, no claiming needed.
+- Tron trades happen on SunSwap, so no fee is collected there.
+
 ## How swaps work
 
 1. The browser asks `/api/quote` for a Jupiter quote (refreshed every 10 s).
 2. On confirm, `/api/swap` asks Jupiter to build an **unsigned** transaction for the connected wallet.
 3. The wallet shows the transaction; the user approves, and the wallet signs and sends it.
 4. The app polls the signature through `/api/rpc` and reports the result with a Solscan link.
+
+On BNB Chain, Base and Ethereum the flow is the same with `/api/evm/quote` and `/api/evm/build` (KyberSwap): the wallet is
+switched to the right network first, sells ask for a one-time approval of exactly the amount sold, and the receipt is
+polled through `/api/evm/rpc`.
 
 The server never sees or holds private keys. Memecoins are extremely risky; test with small amounts first.

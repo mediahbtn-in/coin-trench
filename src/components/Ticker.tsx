@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useApp } from "@/lib/store";
 import { pct } from "@/lib/format";
 import { TokenIcon } from "./TokenIcon";
+import { tokenHref } from "@/lib/chains";
 
 export function Ticker() {
   const { feed, window: w, display } = useApp();
@@ -15,7 +16,7 @@ export function Ticker() {
   const items = list.map((t, i) => {
     const c = t.stats[w]?.change ?? null;
     return (
-      <Link key={t.mint + i} href={`/token/${t.mint}`} className="tick">
+      <Link key={t.mint + i} href={tokenHref(t)} className="tick">
         <span className="rank">#{i + 1}</span>
         <TokenIcon src={t.img} symbol={t.symbol} mint={t.mint} size={18} badge={false} />
         <b>{t.symbol}</b>

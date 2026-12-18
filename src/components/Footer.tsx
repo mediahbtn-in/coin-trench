@@ -5,10 +5,12 @@ import { Activity, Clock3, Pause, Star } from "lucide-react";
 import { useState } from "react";
 import { useApp, useNow } from "@/lib/store";
 import { age } from "@/lib/format";
-import { SolMark, TokenIcon } from "./TokenIcon";
+import { ChainMark, TokenIcon } from "./TokenIcon";
+import { CHAINS, tokenHref } from "@/lib/chains";
 
 export function Footer() {
-  const { live, solPrice, launches, feedError, display } = useApp();
+  const { live, nativePrice, chain, launches, feedError, display } = useApp();
+  const c = CHAINS[chain];
   const now = useNow();
   const [paused, setPaused] = useState(false);
   const [frozen, setFrozen] = useState(launches);
@@ -17,10 +19,10 @@ export function Footer() {
     <footer className="bottom">
       <span className="status">
         <i className={"dot " + (feedError ? "bad" : live ? "live" : "poll")} />
-        {feedError ? "Reconnecting…" : live ? "Launches · live" : "Launches · polling"}
+        {feedError ? "Reconnecting…" : chain !== "sol" ? `${c.name} · polling` : live ? "Launches · live" : "Launches · polling"}
       </span>
       <span className="solp">
-        <SolMark size={13} /> SOL {solPrice ? `$${solPrice.toFixed(2)}` : "—"}
+        <ChainMark chain={chain} size={13} /> {c.native} {nativePrice ? `$${nativePrice < 1 ? nativePrice.toFixed(4) : nativePrice.toFixed(2)}` : "—"}
       </span>
       <Link href="/watchlist">
         <Star size={14} /> Watchlist
@@ -28,7 +30,7 @@ export function Footer() {
       <Link href="/recent">
         <Clock3 size={14} /> Recent
       </Link>
-      {display.rail && (
+      {display.rail && chain === "sol" && (
         <div className="rail" aria-label="Recent launches">
           <button
             className={"railToggle" + (paused ? " off" : "")}
@@ -43,7 +45,7 @@ export function Footer() {
           </button>
           <div className="railWindow">
             {list.map((t) => (
-              <Link key={t.mint} href={`/token/${t.mint}`} className="railItem">
+              <Link key={t.mint} href={tokenHref(t)} className="railItem">
                 <TokenIcon src={t.img} symbol={t.symbol} mint={t.mint} size={18} badge={false} />
                 <b>{t.symbol}</b>
                 <small>{age(t.created, now)}</small>
@@ -54,8 +56,14 @@ export function Footer() {
         </div>
       )}
       <span className="credits">
-        Data: <a href="https://www.geckoterminal.com/solana" target="_blank" rel="noopener">GeckoTerminal</a> ·{" "}
-        <a href="https://jup.ag" target="_blank" rel="noopener">Jupiter</a>
+        Data: <a href={`https://www.geckoterminal.com/${c.gt}`} target="_blank" rel="noopener">GeckoTerminal</a> ·{" "}
+        {c.family === "evm" ? (
+          <a href="https://kyberswap.com" target="_blank" rel="noopener">KyberSwap</a>
+        ) : c.family === "tron" ? (
+          <a href="https://sun.io" target="_blank" rel="noopener">SunSwap</a>
+        ) : (
+          <a href="https://jup.ag" target="_blank" rel="noopener">Jupiter</a>
+        )}
       </span>
     </footer>
   );

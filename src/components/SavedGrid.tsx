@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useApp, useNow } from "@/lib/store";
+import { fetchTokens, useApp, useNow } from "@/lib/store";
 import type { Token } from "@/lib/types";
 import { TokenCard } from "./TokenCard";
 
@@ -11,16 +11,15 @@ export function SavedGrid({ kind }: { kind: "watchlist" | "recent" }) {
   const saved = kind === "watchlist" ? app.watchlist : app.recent;
   const [live, setLive] = useState<Record<string, Token>>({});
   const now = useNow();
-  const key = saved.map((t) => t.mint).join(",");
+  const key = saved.map((t) => `${t.chain || "sol"}:${t.mint}`).join(",");
 
   useEffect(() => {
     if (!key) return;
     let stop = false;
     const load = () =>
-      fetch(`/api/tokens?mints=${key}`)
-        .then((r) => r.json())
-        .then((d: Token[]) => {
-          if (!stop && Array.isArray(d)) setLive(Object.fromEntries(d.map((t) => [t.mint, t])));
+      fetchTokens(saved)
+        .then((d) => {
+          if (!stop) setLive(Object.fromEntries(d.map((t) => [t.mint.toLowerCase(), t])));
         })
         .catch(() => {});
     load();
@@ -29,6 +28,7 @@ export function SavedGrid({ kind }: { kind: "watchlist" | "recent" }) {
       stop = true;
       clearInterval(t);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   return (
@@ -50,8 +50,8 @@ export function SavedGrid({ kind }: { kind: "watchlist" | "recent" }) {
       ) : (
         <div className="grid">
           {saved.map((t) => {
-            const l = live[t.mint];
-            return <TokenCard key={t.mint} t={l ? { ...t, ...l, pool: t.pool || l.pool } : t} now={now} />;
+            const l = live[t.mint.toLowerCase()];
+            return <TokenCard key={`${t.chain}:${t.mint}`} t={l ? { ...t, ...l, pool: t.pool || l.pool } : t} now={now} />;
           })}
         </div>
       )}

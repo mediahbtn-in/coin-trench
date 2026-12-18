@@ -1,6 +1,6 @@
 import { fail, gecko, json } from "@/lib/server/http";
 import { guard } from "@/lib/server/guard";
-import { isMint } from "@/lib/format";
+import { chainOf, isAddress } from "@/lib/chains";
 import type { Candle } from "@/lib/types";
 
 const TF: Record<string, [string, number, number]> = {
@@ -17,11 +17,12 @@ export async function GET(req: Request) {
   if (blocked) return blocked;
   const u = new URL(req.url).searchParams;
   const pool = u.get("pool") || "";
+  const chain = chainOf(u.get("chain"));
   const tf = TF[u.get("tf") || "1m"] || TF["1m"];
-  if (!isMint(pool)) return Response.json({ error: "Invalid pool" }, { status: 400 });
+  if (!isAddress(chain.id, pool)) return Response.json({ error: "Invalid pool" }, { status: 400 });
   try {
     const r = await gecko<{ data: { attributes: { ohlcv_list: number[][] } } }>(
-      `/networks/solana/pools/${pool}/ohlcv/${tf[0]}?aggregate=${tf[1]}&limit=300&currency=usd&token=base`,
+      `/networks/${chain.gt}/pools/${pool}/ohlcv/${tf[0]}?aggregate=${tf[1]}&limit=300&currency=usd&token=base`,
       tf[2],
     );
     const candles: Candle[] = r.data.attributes.ohlcv_list

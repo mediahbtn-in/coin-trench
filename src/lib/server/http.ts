@@ -58,7 +58,7 @@ export function json(data: unknown, maxAge: number, status = 200) {
 }
 
 export function fail(e: unknown) {
-  const status = e instanceof UpstreamError ? (e.status === 429 ? 429 : 502) : 500;
+  const status = e instanceof UpstreamError ? (e.status === 429 ? 429 : e.status === 400 ? 400 : 502) : 500;
   const message = e instanceof Error ? e.message : "Unexpected error";
   return Response.json({ error: message }, { status, headers: { "cache-control": "no-store" } });
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Stats, Token, TokenDetail, Window } from "../types";
+import type { ChainId } from "../chains";
 
 /* ---------- Jupiter tokens v2 ---------- */
 type JupStats = {
@@ -51,6 +52,7 @@ const jStats = (s?: JupStats): Stats | undefined =>
 export function fromJup(t: JupToken): Token {
   const created = t.firstPool?.createdAt || t.createdAt;
   return {
+    chain: "sol",
     mint: t.id,
     symbol: (t.symbol || "").trim(),
     name: (t.name || "").trim(),
@@ -114,11 +116,11 @@ export type GtIncluded = {
 
 const f = (s: string | null | undefined) => (s == null || s === "" ? null : Number(s));
 
-export function fromGecko(p: GtPool, included: GtIncluded[]): Token {
+export function fromGecko(p: GtPool, included: GtIncluded[], chain: ChainId = "sol"): Token {
   const a = p.attributes;
   const baseId = p.relationships.base_token.data.id;
   const base = included.find((i) => i.id === baseId)?.attributes;
-  const mint = base?.address || baseId.replace(/^solana_/, "");
+  const mint = base?.address || baseId.replace(/^[a-z0-9-]+_/, "");
   const stats: Partial<Record<Window, Stats>> = {};
   for (const w of ["m5", "h1", "h6", "h24"] as Window[]) {
     const tx = a.transactions?.[w];
@@ -132,6 +134,7 @@ export function fromGecko(p: GtPool, included: GtIncluded[]): Token {
   }
   const img = base?.image_url && !base.image_url.includes("missing") ? base.image_url : null;
   return {
+    chain,
     mint,
     symbol: base?.symbol || a.name.split(" / ")[0],
     name: base?.name || a.name,
@@ -148,3 +151,20 @@ export function fromGecko(p: GtPool, included: GtIncluded[]): Token {
     stats,
   };
 }
+
+/* ---------- GeckoTerminal token info (holders, socials, score) ---------- */
+export type GtInfo = {
+  attributes: {
+    websites?: string[];
+    twitter_handle?: string | null;
+    telegram_handle?: string | null;
+    gt_score?: number | null;
+    image_url?: string | null;
+    holders?: { count?: number | null; distribution_percentage?: { top_10?: string | null } } | null;
+    mint_authority?: string | null;
+    freeze_authority?: string | null;
+  };
+};
+
+/** Lowercase EVM addresses so lookups and URLs are consistent. */
+export const normAddr = (chain: ChainId, a: string) => (chain === "bsc" || chain === "base" || chain === "eth" ? a.toLowerCase() : a);

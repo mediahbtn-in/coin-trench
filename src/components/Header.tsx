@@ -7,9 +7,11 @@ import { useEffect, useRef, useState } from "react";
 import { site } from "@/lib/config";
 import { useApp } from "@/lib/store";
 import { useWallet } from "@/lib/wallet";
-import { isMint, num, pct, short, usd } from "@/lib/format";
+import { useEvm } from "@/lib/evm";
+import { num, pct, short, usd } from "@/lib/format";
+import { CHAINS, CHAIN_LIST, guessChains, tokenHref, type ChainId } from "@/lib/chains";
 import type { Token } from "@/lib/types";
-import { Logo, SolMark, TokenIcon } from "./TokenIcon";
+import { ChainMark, Logo, TokenIcon } from "./TokenIcon";
 
 const NAV = [
   { href: "/", label: "Trenches" },
@@ -21,8 +23,13 @@ const NAV = [
 
 export function Header() {
   const path = usePathname();
-  const { openModal } = useApp();
-  const { address, disconnect } = useWallet();
+  const { openModal, chain } = useApp();
+  const sol = useWallet();
+  const evm = useEvm();
+  const fam = CHAINS[chain].family;
+  const address = fam === "solana" ? sol.address : fam === "evm" ? evm.address : null;
+  const disconnect = () => (fam === "evm" ? evm.disconnect() : sol.disconnect());
+  const ex = CHAINS[chain].explorer;
   const [menu, setMenu] = useState(false);
   const { toast } = useApp();
 
@@ -36,14 +43,12 @@ export function Header() {
         {NAV.map((n) => (
           <Link key={n.href} href={n.href} className={path === n.href ? "on" : ""}>
             {n.icon && <Star size={15} />}
-            {n.label}
+            {n.href === "/pump" && chain !== "sol" ? "Top Volume" : n.label}
           </Link>
         ))}
       </nav>
       <SearchBox />
-      <button className="chip chain" title="Solana" onClick={() => toast("Solana is the only supported chain for now", "info")}>
-        <SolMark size={14} /> SOL <ChevronDown size={14} />
-      </button>
+      <ChainPicker />
       <button className="icon-btn" title="Settings" onClick={() => openModal({ kind: "settings" })}>
         <Settings2 size={18} />
       </button>
@@ -62,8 +67,8 @@ export function Header() {
               >
                 <Copy size={14} /> Copy address
               </button>
-              <a href={`https://solscan.io/account/${address}`} target="_blank" rel="noopener">
-                <ExternalLink size={14} /> View on Solscan
+              <a href={ex.address(address)} target="_blank" rel="noopener">
+                <ExternalLink size={14} /> View on {ex.name}
               </a>
               <button
                 onClick={() => {
@@ -76,6 +81,10 @@ export function Header() {
             </div>
           )}
         </div>
+      ) : fam === "tron" ? (
+        <a className="primary connect" href="https://www.tronlink.org/" target="_blank" rel="noopener" title="Tron trading opens in SunSwap with TronLink">
+          <Wallet size={16} /> <span>TronLink</span>
+        </a>
       ) : (
         <button className="primary connect" onClick={() => openModal({ kind: "wallet" })}>
           <Wallet size={16} /> <span>Connect Wallet</span>
@@ -85,7 +94,39 @@ export function Header() {
   );
 }
 
+function ChainPicker() {
+  const { chain, setChain } = useApp();
+  const router = useRouter();
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const c = CHAINS[chain];
+  const pick = (id: ChainId) => {
+    setOpen(false);
+    if (id === chain) return;
+    setChain(id);
+    if (path.startsWith("/token/")) router.push("/");
+  };
+  return (
+    <div className="acct chain-pick">
+      <button className="chip chain" title={`Network: ${c.name}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <ChainMark chain={chain} size={14} /> <span className="chain-short">{c.short}</span> <ChevronDown size={14} />
+      </button>
+      {open && (
+        <div className="menu" onMouseLeave={() => setOpen(false)}>
+          {CHAIN_LIST.map((x) => (
+            <button key={x.id} className={x.id === chain ? "on" : ""} onClick={() => pick(x.id)}>
+              <ChainMark chain={x.id} size={14} /> {x.name}
+              {x.family === "tron" && <small className="muted">view only</small>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SearchBox() {
+  const { chain } = useApp();
   const router = useRouter();
   const ref = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
@@ -112,7 +153,7 @@ function SearchBox() {
     setBusy(true);
     const ctrl = new AbortController();
     const t = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(s)}`, { signal: ctrl.signal })
+      fetch(`/api/search?chain=${chain}&q=${encodeURIComponent(s)}`, { signal: ctrl.signal })
         .then((r) => r.json())
         .then((d) => {
           setRes(Array.isArray(d) ? d : []);
@@ -125,13 +166,19 @@ function SearchBox() {
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [q]);
+  }, [q, chain]);
 
-  const go = (mint: string) => {
+  const go = (t: { mint: string; chain?: ChainId }) => {
     setOpen(false);
     setQ("");
     ref.current?.blur();
-    router.push(`/token/${mint}`);
+    router.push(tokenHref(t));
+  };
+  // A pasted address: open it on the current network if it fits, else on the first network it fits.
+  const direct = () => {
+    const g = guessChains(q);
+    if (!g.length) return null;
+    return { mint: q.trim(), chain: g.includes(chain) ? chain : g[0] };
   };
 
   return (
@@ -142,7 +189,7 @@ function SearchBox() {
           ref={ref}
           value={q}
           maxLength={90}
-          placeholder="Search token or CA"
+          placeholder={`Search ${CHAINS[chain].name} token or CA`}
           autoComplete="off"
           onChange={(e) => {
             setQ(e.target.value);
@@ -154,8 +201,9 @@ function SearchBox() {
             if (e.key === "ArrowDown") setSel((s) => Math.min(s + 1, res.length - 1));
             else if (e.key === "ArrowUp") setSel((s) => Math.max(s - 1, 0));
             else if (e.key === "Enter") {
-              if (res[sel]) go(res[sel].mint);
-              else if (isMint(q)) go(q.trim());
+              const d = direct();
+              if (res[sel]) go(res[sel]);
+              else if (d) go(d);
             } else if (e.key === "Escape") ref.current?.blur();
           }}
         />
@@ -164,10 +212,10 @@ function SearchBox() {
       {open && q.trim().length >= 2 && (
         <div className="results">
           {busy && !res.length && <div className="empty">Searching…</div>}
-          {!busy && !res.length && <div className="empty">{isMint(q) ? "Press Enter to open this address" : "No tokens found"}</div>}
+          {!busy && !res.length && <div className="empty">{direct() ? "Press Enter to open this address" : "No tokens found"}</div>}
           {res.map((t, i) => (
-            <button key={t.mint} className={i === sel ? "on" : ""} onMouseDown={() => go(t.mint)} onMouseEnter={() => setSel(i)}>
-              <TokenIcon src={t.img} symbol={t.symbol} mint={t.mint} size={30} badge={false} />
+            <button key={t.mint} className={i === sel ? "on" : ""} onMouseDown={() => go(t)} onMouseEnter={() => setSel(i)}>
+              <TokenIcon src={t.img} symbol={t.symbol} mint={t.mint} chain={t.chain} size={30} />
               <span className="rn">
                 <b>{t.symbol}</b> <small>{t.name}</small>
                 <small className="mono">{short(t.mint)}</small>

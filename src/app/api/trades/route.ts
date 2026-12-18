@@ -1,6 +1,6 @@
 import { fail, gecko, json } from "@/lib/server/http";
 import { guard } from "@/lib/server/guard";
-import { isMint } from "@/lib/format";
+import { chainOf, isAddress } from "@/lib/chains";
 import type { Trade } from "@/lib/types";
 
 type GtTrade = {
@@ -20,10 +20,12 @@ type GtTrade = {
 export async function GET(req: Request) {
   const blocked = await guard(req, "data");
   if (blocked) return blocked;
-  const pool = new URL(req.url).searchParams.get("pool") || "";
-  if (!isMint(pool)) return Response.json({ error: "Invalid pool" }, { status: 400 });
+  const u = new URL(req.url).searchParams;
+  const pool = u.get("pool") || "";
+  const chain = chainOf(u.get("chain"));
+  if (!isAddress(chain.id, pool)) return Response.json({ error: "Invalid pool" }, { status: 400 });
   try {
-    const r = await gecko<{ data: GtTrade[] }>(`/networks/solana/pools/${pool}/trades`, 6);
+    const r = await gecko<{ data: GtTrade[] }>(`/networks/${chain.gt}/pools/${pool}/trades`, 6);
     const trades: Trade[] = r.data.map(({ attributes: a }) => {
       const buy = a.kind === "buy";
       return {

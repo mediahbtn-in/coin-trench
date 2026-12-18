@@ -1,3 +1,5 @@
+import type { ChainId } from "./chains";
+
 export type Window = "m5" | "h1" | "h6" | "h24";
 export const WINDOWS: { id: Window; label: string }[] = [
   { id: "m5", label: "5m" },
@@ -15,6 +17,8 @@ export type Stats = {
 };
 
 export type Token = {
+  /** Missing on tokens saved before multi-chain support: treat as "sol". */
+  chain?: ChainId;
   mint: string;
   symbol: string;
   name: string;
@@ -34,6 +38,8 @@ export type Token = {
 
 export type Feed = {
   time: number;
+  chain: ChainId;
+  nativePrice: number | null;
   columns: { newPairs: Token[]; pumpfun: Token[]; trending: Token[] };
 };
 
@@ -44,6 +50,7 @@ export type TokenDetail = Token & {
   telegram?: string | null;
   dev?: string | null;
   tokenProgram?: string | null;
+  gtScore?: number | null;
   audit: {
     mintDisabled: boolean | null;
     freezeDisabled: boolean | null;

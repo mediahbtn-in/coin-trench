@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Feed, Token, Window } from "./types";
 import { SOL_MINT } from "./config";
+import { CHAINS, chainOf, tokenHref, type ChainId } from "./chains";
 import { price as fmtPrice } from "./format";
 
 /* ---------- persisted state ---------- */
@@ -59,10 +60,13 @@ export type Display = {
   ticker: boolean;
   rail: boolean;
 };
-export type Alert = { id: string; mint: string; symbol: string; dir: "above" | "below"; price: number; hit?: number };
+export type Alert = { id: string; chain?: ChainId; mint: string; symbol: string; dir: "above" | "below"; price: number; hit?: number };
 export type Hidden = { mint: string; symbol: string };
 
 type Ctx = {
+  chain: ChainId;
+  setChain: (c: ChainId) => void;
+  nativePrice: number | null;
   window: Window;
   setWindow: (w: Window) => void;
   feed: Feed | null;
@@ -125,6 +129,8 @@ const snap = (t: Token): Token => ({ ...t });
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [win, setWin] = useStored<{ w: Window }>("window", { w: "h1" });
+  const [chainS, setChainS] = useStored<{ c: ChainId }>("chain", { c: "sol" });
+  const chain = chainOf(chainS.c).id;
   const [feed, setFeed] = useState<Feed | null>(null);
   const [feedError, setFeedError] = useState<string | null>(null);
   const [launches, setLaunches] = useState<Token[]>([]);
@@ -175,10 +181,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return;
       }
       try {
-        const r = await fetch(`/api/feed?w=${w}`, { signal: ctrl.signal });
+        const r = await fetch(`/api/feed?chain=${chain}&w=${w}`, { signal: ctrl.signal });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || "Feed unavailable");
-        if (!stop) {
+        if (!stop && d.chain === chain) {
           setFeed(d);
           setFeedError(null);
         }
@@ -193,7 +199,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ctrl.abort();
       clearTimeout(timer);
     };
-  }, [w, tick]);
+  }, [w, tick, chain]);
+  useEffect(() => setFeed(null), [chain]);
 
   /* SOL price */
   useEffect(() => {
@@ -268,17 +275,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const open = alertsRef.current.filter((a) => !a.hit);
       if (!open.length) return;
       try {
-        const r = await fetch(`/api/tokens?mints=${[...new Set(open.map((a) => a.mint))].join(",")}`);
-        const list: Token[] = await r.json();
-        if (!Array.isArray(list)) return;
+        const list = await fetchTokens(open.map((a) => ({ mint: a.mint, chain: a.chain })));
         const hits: string[] = [];
         for (const a of open) {
-          const p = list.find((t) => t.mint === a.mint)?.price;
+          const p = list.find((t) => sameAddr(t.mint, a.mint))?.price;
           if (p == null) continue;
           if ((a.dir === "above" && p >= a.price) || (a.dir === "below" && p <= a.price)) {
             hits.push(a.id);
             const msg = `${a.symbol} is ${a.dir} ${fmtPrice(a.price)} (now ${fmtPrice(p)})`;
-            toast(msg, "ok", { href: `/token/${a.mint}`, label: "Open" });
+            toast(msg, "ok", { href: tokenHref(a), label: "Open" });
             try {
               if ("Notification" in window && Notification.permission === "granted") new Notification("Price alert", { body: msg });
             } catch {}
@@ -293,6 +298,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [toast, setAlerts]);
 
   const value: Ctx = {
+    chain,
+    setChain: (c) => setChainS({ c }),
+    nativePrice: chain === "sol" ? solPrice ?? feed?.nativePrice ?? null : feed?.chain === chain ? feed.nativePrice : null,
     window: w,
     setWindow: (x) => setWin({ w: x }),
     feed,
@@ -396,3 +404,25 @@ export function sortTokens(list: Token[], k: SortKey, w: Window): Token[] {
   };
   return [...list].sort((a, b) => v(b) - v(a));
 }
+
+/** Batch-fetch live token data, grouped by chain (one request per chain). */
+export async function fetchTokens(list: { mint: string; chain?: ChainId }[]): Promise<Token[]> {
+  const by = new Map<ChainId, string[]>();
+  for (const t of list) {
+    const c = t.chain || "sol";
+    by.set(c, [...(by.get(c) || []), t.mint]);
+  }
+  const out = await Promise.all(
+    [...by].map(([c, mints]) =>
+      fetch(`/api/tokens?chain=${c}&mints=${[...new Set(mints)].join(",")}`)
+        .then((r) => r.json())
+        .then((d: Token[]) => (Array.isArray(d) ? d : []))
+        .catch(() => [] as Token[]),
+    ),
+  );
+  return out.flat();
+}
+
+/** Find a fetched token by address (EVM addresses compare case-insensitively). */
+export const sameAddr = (a: string, b: string) => a === b || (a.startsWith("0x") && a.toLowerCase() === b.toLowerCase());
+export { CHAINS };

@@ -7,6 +7,7 @@ import { useApp } from "@/lib/store";
 import { age, num, pct, short, usd } from "@/lib/format";
 import type { Token } from "@/lib/types";
 import { TokenIcon } from "./TokenIcon";
+import { CHAINS, tokenHref } from "@/lib/chains";
 
 export const TokenCard = memo(function TokenCard({ t, now, fresh }: { t: Token; now: number; fresh?: boolean }) {
   const router = useRouter();
@@ -25,7 +26,8 @@ export const TokenCard = memo(function TokenCard({ t, now, fresh }: { t: Token; 
 
   const open = (buy = false) => {
     app.addRecent(t);
-    router.push(`/token/${t.mint}${buy ? "?buy=1" : ""}`);
+    const href = tokenHref(t);
+    router.push(buy ? href + (href.includes("?") ? "&" : "?") + "buy=1" : href);
   };
   const stop = (fn: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -42,7 +44,7 @@ export const TokenCard = memo(function TokenCard({ t, now, fresh }: { t: Token; 
       onKeyDown={(e) => e.key === "Enter" && open()}
     >
       <div className="row">
-        <TokenIcon src={t.img} symbol={t.symbol} mint={t.mint} size={display.compact ? 40 : 62} />
+        <TokenIcon src={t.img} symbol={t.symbol} mint={t.mint} chain={t.chain} size={display.compact ? 40 : 62} />
         <div className="info">
           <div className="identity">
             <strong title={t.name}>{t.symbol}</strong>
@@ -60,7 +62,7 @@ export const TokenCard = memo(function TokenCard({ t, now, fresh }: { t: Token; 
             >
               {short(t.mint)} <Copy size={12} />
             </button>
-            <a title="View on Solscan" href={`https://solscan.io/token/${t.mint}`} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>
+            <a title={`View on ${CHAINS[t.chain || "sol"].explorer.name}`} href={CHAINS[t.chain || "sol"].explorer.token(t.mint)} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>
               <ExternalLink size={12} />
             </a>
             <span className="rowTools">

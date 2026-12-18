@@ -59,7 +59,8 @@
   const H = canvas.height;
   const MAX_POINTS = 140;
 
-  let best = Number(localStorage.getItem("trench-best") || 0);
+  let best = 0;
+  try { best = Number(localStorage.getItem("trench-best") || 0); } catch {}
   let jeets = 0;
   bestEl.textContent = best.toFixed(1) + "s";
 
@@ -198,7 +199,7 @@
     let line;
     if (held > best) {
       best = held;
-      localStorage.setItem("trench-best", String(best));
+      try { localStorage.setItem("trench-best", String(best)); } catch {}
       bestEl.textContent = best.toFixed(1) + "s";
       line = `New record: ${held.toFixed(1)}s. Still jeeted at ${price.toFixed(2)}x though.`;
     } else {

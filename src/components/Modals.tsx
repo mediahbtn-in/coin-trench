@@ -5,7 +5,7 @@ import { ArrowUpRight, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { WALLETS } from "@/lib/config";
 import { COLUMNS, EMPTY_FILTERS, fetchTokens, sameAddr, useApp, type Filters, type Settings } from "@/lib/store";
-import { isMobile, openInWalletLinks, useWallet } from "@/lib/wallet";
+import { isMobile, openDeepLink, openInWalletLinks, useWallet } from "@/lib/wallet";
 import { age, num, pct, price, short, usd } from "@/lib/format";
 import type { Token } from "@/lib/types";
 import { CHAINS, tokenHref } from "@/lib/chains";
@@ -153,7 +153,18 @@ function EvmWalletModal({ onClose }: { onClose: () => void }) {
             );
           const deep = mobile ? links.find((l) => l.name === k.name) : undefined;
           return (
-            <a key={k.name} className="wallet" href={deep?.href || k.url} target={deep ? undefined : "_blank"} rel="noopener">
+            <a
+              key={k.name}
+              className="wallet"
+              href={deep?.href || k.url}
+              target={deep ? undefined : "_blank"}
+              rel="noopener"
+              onClick={(e) => {
+                if (!deep?.scheme) return;
+                e.preventDefault();
+                openDeepLink(deep);
+              }}
+            >
               <span className="wicon" style={{ background: k.color }}>{k.name[0]}</span>
               <b>{k.name}</b>
               <span className="green">
@@ -217,7 +228,18 @@ function SolWalletModal({ onClose }: { onClose: () => void }) {
           // On phones there is no extension: open this page inside the wallet app's browser instead.
           const deep = mobile ? links.find((l) => l.name === k.name) : undefined;
           return (
-            <a key={k.name} className="wallet" href={deep?.href || k.url} target={deep ? undefined : "_blank"} rel="noopener">
+            <a
+              key={k.name}
+              className="wallet"
+              href={deep?.href || k.url}
+              target={deep ? undefined : "_blank"}
+              rel="noopener"
+              onClick={(e) => {
+                if (!deep?.scheme) return;
+                e.preventDefault();
+                openDeepLink(deep);
+              }}
+            >
               <span className="wicon" style={{ background: k.color }}>
                 {k.name[0]}
               </span>

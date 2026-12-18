@@ -185,12 +185,16 @@ export function EvmProvider({ children }: { children: ReactNode }) {
 }
 
 /* ---------- mobile: open this page inside a wallet's in-app browser ---------- */
-export function evmWalletLinks(url: string, chain: ChainId): { name: string; href: string }[] {
+export function evmWalletLinks(url: string, chain: ChainId): { name: string; href: string; scheme?: string }[] {
   const u = encodeURIComponent(url);
   const bare = url.replace(/^https?:\/\//, "");
   return [
     { name: "MetaMask", href: `https://metamask.app.link/dapp/${bare}` },
-    { name: "Trust Wallet", href: `https://link.trustwallet.com/open_url?coin_id=${CHAINS[chain].trustCoin}&url=${u}` },
+    {
+      name: "Trust Wallet",
+      href: `https://link.trustwallet.com/open_url?coin_id=${CHAINS[chain].trustCoin}&url=${u}`,
+      scheme: `trust://open_url?coin_id=${CHAINS[chain].trustCoin}&url=${u}`,
+    },
     { name: "Coinbase Wallet", href: `https://go.cb-w.com/dapp?cb_url=${u}` },
   ];
 }

@@ -42,10 +42,39 @@ export const useWallet = () => {
 
 /* ---------- mobile helpers ---------- */
 export const isMobile = () =>
-  typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  typeof navigator !== "undefined" &&
+  (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    // iPadOS reports itself as a Mac; a touch screen gives it away.
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+
+export type DeepLink = { name: string; href: string; scheme?: string };
+
+/**
+ * Opens a wallet app. Tries its own app scheme first (opens the app directly when installed). If the page is still
+ * in front after a moment, the app did not open, so it falls back to the universal link (which also leads to the
+ * download page when the app is missing).
+ */
+export function openDeepLink(l: DeepLink) {
+  if (!l.scheme) {
+    location.href = l.href;
+    return;
+  }
+  let left = false;
+  const away = () => {
+    if (document.visibilityState === "hidden") left = true;
+  };
+  document.addEventListener("visibilitychange", away);
+  addEventListener("pagehide", away);
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", away);
+    removeEventListener("pagehide", away);
+    if (!left && document.visibilityState === "visible") location.href = l.href;
+  }, 1800);
+  location.href = l.scheme;
+}
 
 /** Universal links that open the current page inside each wallet's in-app browser. */
-export function openInWalletLinks(url: string): { name: string; href: string }[] {
+export function openInWalletLinks(url: string): DeepLink[] {
   const u = encodeURIComponent(url);
   const ref = encodeURIComponent(new URL(url).origin);
   return [
@@ -53,7 +82,7 @@ export function openInWalletLinks(url: string): { name: string; href: string }[]
     { name: "Solflare", href: `https://solflare.com/ul/v1/browse/${u}?ref=${ref}` },
     { name: "Backpack", href: `https://backpack.app/ul/v1/browse/${u}?ref=${ref}` },
     // coin_id 501 = Solana, so Trust's in-app browser starts on the Solana network.
-    { name: "Trust Wallet", href: `https://link.trustwallet.com/open_url?coin_id=501&url=${u}` },
+    { name: "Trust Wallet", href: `https://link.trustwallet.com/open_url?coin_id=501&url=${u}`, scheme: `trust://open_url?coin_id=501&url=${u}` },
   ];
 }
 

@@ -1,8 +1,11 @@
 import { fail, jupPost } from "@/lib/server/http";
+import { guard } from "@/lib/server/guard";
 import { isMint } from "@/lib/format";
 
 /** Builds an unsigned swap transaction for the user's wallet to sign. Nothing is signed or sent here. */
 export async function POST(req: Request) {
+  const blocked = await guard(req, "swap");
+  if (blocked) return blocked;
   let body: { quoteResponse?: Record<string, unknown>; userPublicKey?: string; maxPriorityLamports?: number };
   try {
     body = await req.json();

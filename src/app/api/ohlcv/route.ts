@@ -1,4 +1,5 @@
 import { fail, gecko, json } from "@/lib/server/http";
+import { guard } from "@/lib/server/guard";
 import { isMint } from "@/lib/format";
 import type { Candle } from "@/lib/types";
 
@@ -12,6 +13,8 @@ const TF: Record<string, [string, number, number]> = {
 };
 
 export async function GET(req: Request) {
+  const blocked = await guard(req, "data");
+  if (blocked) return blocked;
   const u = new URL(req.url).searchParams;
   const pool = u.get("pool") || "";
   const tf = TF[u.get("tf") || "1m"] || TF["1m"];

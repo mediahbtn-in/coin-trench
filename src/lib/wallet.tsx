@@ -40,6 +40,21 @@ export const useWallet = () => {
   return c;
 };
 
+/* ---------- mobile helpers ---------- */
+export const isMobile = () =>
+  typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+/** Universal links that open the current page inside each wallet's in-app browser. */
+export function openInWalletLinks(url: string): { name: string; href: string }[] {
+  const u = encodeURIComponent(url);
+  const ref = encodeURIComponent(new URL(url).origin);
+  return [
+    { name: "Phantom", href: `https://phantom.app/ul/browse/${u}?ref=${ref}` },
+    { name: "Solflare", href: `https://solflare.com/ul/v1/browse/${u}?ref=${ref}` },
+    { name: "Backpack", href: `https://backpack.app/ul/v1/browse/${u}?ref=${ref}` },
+  ];
+}
+
 const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 export function base58(bytes: Uint8Array): string {
   const digits = [0];
@@ -70,6 +85,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [account, setAccount] = useState<WalletAccount | null>(null);
   const [connecting, setConnecting] = useState(false);
+
+  /* Android Chrome: register Solana's Mobile Wallet Adapter as a standard wallet. */
+  useEffect(() => {
+    if (!/Android/i.test(navigator.userAgent)) return;
+    import("@solana-mobile/wallet-standard-mobile")
+      .then((m) =>
+        m.registerMwa({
+          appIdentity: { name: document.title.split(" ")[0] || "App", uri: location.origin, icon: "/icon.svg" },
+          authorizationCache: m.createDefaultAuthorizationCache(),
+          chains: [CHAIN],
+          chainSelector: m.createDefaultChainSelector(),
+          onWalletNotFound: m.createDefaultWalletNotFoundHandler(),
+        }),
+      )
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const api = getWallets();

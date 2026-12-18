@@ -1,4 +1,5 @@
 import { fail, gecko, json } from "@/lib/server/http";
+import { guard } from "@/lib/server/guard";
 import { isMint } from "@/lib/format";
 import type { Trade } from "@/lib/types";
 
@@ -17,6 +18,8 @@ type GtTrade = {
 };
 
 export async function GET(req: Request) {
+  const blocked = await guard(req, "data");
+  if (blocked) return blocked;
   const pool = new URL(req.url).searchParams.get("pool") || "";
   if (!isMint(pool)) return Response.json({ error: "Invalid pool" }, { status: 400 });
   try {

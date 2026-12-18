@@ -1,4 +1,5 @@
 import { rpcUrl } from "@/lib/server/http";
+import { guard } from "@/lib/server/guard";
 
 // Only read methods the app needs (plus sendTransaction as a fallback for wallets that sign without sending).
 const ALLOWED = new Set([
@@ -10,6 +11,8 @@ const ALLOWED = new Set([
 ]);
 
 export async function POST(req: Request) {
+  const blocked = await guard(req, "rpc");
+  if (blocked) return blocked;
   let body: { method?: string; params?: unknown[] };
   try {
     body = await req.json();

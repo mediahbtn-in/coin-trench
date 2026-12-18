@@ -1,9 +1,12 @@
 import { fail, gecko, jup, json } from "@/lib/server/http";
+import { guard } from "@/lib/server/guard";
 import { detailFromJup, fromGecko, type GtIncluded, type GtPool, type JupToken } from "@/lib/server/map";
 import { isMint } from "@/lib/format";
 import type { TokenDetail } from "@/lib/types";
 
-export async function GET(_req: Request, ctx: { params: Promise<{ mint: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ mint: string }> }) {
+  const blocked = await guard(req, "data");
+  if (blocked) return blocked;
   const { mint } = await ctx.params;
   if (!isMint(mint)) return Response.json({ error: "Invalid mint address" }, { status: 400 });
   try {

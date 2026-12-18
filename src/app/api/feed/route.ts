@@ -1,10 +1,13 @@
 import { fail, gecko, jup, json } from "@/lib/server/http";
+import { guard } from "@/lib/server/guard";
 import { fromGecko, fromJup, type GtIncluded, type GtPool, type JupToken } from "@/lib/server/map";
 import type { Feed, Token } from "@/lib/types";
 
 const JUP_W: Record<string, string> = { m5: "5m", h1: "1h", h6: "6h", h24: "24h" };
 
 export async function GET(req: Request) {
+  const blocked = await guard(req, "data");
+  if (blocked) return blocked;
   const w = new URL(req.url).searchParams.get("w") || "h1";
   const iv = JUP_W[w] || "1h";
   try {

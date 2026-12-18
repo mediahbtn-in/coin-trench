@@ -5,7 +5,7 @@ import { ArrowUpRight, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { WALLETS } from "@/lib/config";
 import { COLUMNS, EMPTY_FILTERS, useApp, type Filters, type Settings } from "@/lib/store";
-import { useWallet } from "@/lib/wallet";
+import { isMobile, openInWalletLinks, useWallet } from "@/lib/wallet";
 import { age, num, pct, price, short, usd } from "@/lib/format";
 import type { Token } from "@/lib/types";
 import { Modal } from "./Modal";
@@ -98,8 +98,15 @@ function FiltersModal({ column, onClose }: { column?: (typeof COLUMNS)[number]["
 function WalletModal({ onClose }: { onClose: () => void }) {
   const { wallets, connect, connecting } = useWallet();
   const { toast } = useApp();
+  const [mobile, setMobile] = useState(false);
+  const [href, setHref] = useState("");
+  useEffect(() => {
+    setMobile(isMobile());
+    setHref(location.href);
+  }, []);
   const known = WALLETS.map((k) => ({ ...k, w: wallets.find((w) => w.name.toLowerCase().startsWith(k.name.toLowerCase())) }));
   const others = wallets.filter((w) => !known.some((k) => k.w === w));
+  const links = href ? openInWalletLinks(href) : [];
   const go = async (w: (typeof wallets)[number]) => {
     try {
       await connect(w);
@@ -112,35 +119,42 @@ function WalletModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Connect wallet" sub="Solana · Your keys stay in your wallet" onClose={onClose}>
       <div className="wallets">
-        {known.map((k) =>
-          k.w ? (
-            <button key={k.name} className="wallet" disabled={connecting} onClick={() => go(k.w!)}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={k.w.icon} alt="" width={34} height={34} />
-              <b>{k.name}</b>
-              <span className="green">Detected</span>
-            </button>
-          ) : (
-            <a key={k.name} className="wallet" href={k.url} target="_blank" rel="noopener">
+        {known.map((k) => {
+          if (k.w)
+            return (
+              <button key={k.name} className="wallet" disabled={connecting} onClick={() => go(k.w!)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={k.w.icon} alt="" width={34} height={34} />
+                <b>{k.name}</b>
+                <span className="green">Detected</span>
+              </button>
+            );
+          // On phones there is no extension: open this page inside the wallet app's browser instead.
+          const deep = mobile ? links.find((l) => l.name === k.name) : undefined;
+          return (
+            <a key={k.name} className="wallet" href={deep?.href || k.url} target={deep ? undefined : "_blank"} rel="noopener">
               <span className="wicon" style={{ background: k.color }}>
                 {k.name[0]}
               </span>
               <b>{k.name}</b>
               <span className="green">
-                Get wallet <ArrowUpRight size={13} />
+                {deep ? "Open in app" : "Get wallet"} <ArrowUpRight size={13} />
               </span>
             </a>
-          ),
-        )}
+          );
+        })}
         {others.map((w) => (
           <button key={w.name} className="wallet" disabled={connecting} onClick={() => go(w)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={w.icon} alt="" width={34} height={34} />
-            <b>{w.name}</b>
-            <span className="green">Detected</span>
+            <b>{w.name === "Mobile Wallet Adapter" ? "Use installed wallet app" : w.name}</b>
+            <span className="green">{w.name === "Mobile Wallet Adapter" ? "Android" : "Detected"}</span>
           </button>
         ))}
       </div>
+      {mobile && !known.some((k) => k.w) && (
+        <p className="sub small">On a phone, pick your wallet to reopen this page inside its app, then tap Connect Wallet again.</p>
+      )}
       <Link href="/watchlist" className="ghost block" onClick={onClose}>
         Open local profile
       </Link>

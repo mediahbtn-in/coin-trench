@@ -39,6 +39,24 @@ Copy `.env.example` to `.env.local`:
 - `SOLANA_RPC_URL`: **set a private RPC in production** (Helius, QuickNode, Triton…). The public endpoint is heavily rate limited.
 - `COINGECKO_PRO_API_KEY` (optional): higher limits for charts, trades and trending.
 - `JUPITER_API_KEY` (optional): uses `api.jup.ag` instead of the free lite API.
+- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (recommended): shared rate limiting across all serverless
+  instances. Free tier at upstash.com. Without them each instance keeps its own in-memory counter.
+- `ALLOWED_ORIGINS` (optional): extra domains allowed to call the API from a browser, comma separated.
+
+## Abuse protection
+
+Every `/api` route checks two things before calling an upstream service:
+
+- **Rate limits per visitor IP** (per minute): RPC 60, swap builds 12, quotes 40, market data 240.
+- **Same-origin check**: browser requests from other websites get `403`, so nobody can embed your backend and spend
+  your RPC or API quota. The RPC proxy also only allows the few read methods the app needs, plus `sendTransaction`.
+
+## Phone wallets
+
+- **iPhone and Android browsers**: Connect Wallet offers "Open in app" for Phantom, Solflare and Backpack. It reopens
+  the current page inside the wallet's in-app browser, where connecting works as on desktop.
+- **Android Chrome**: Solana's Mobile Wallet Adapter also appears as "Use installed wallet app" and connects to any
+  installed MWA-compatible wallet without leaving the browser.
 
 ## Run locally
 

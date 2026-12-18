@@ -1,7 +1,10 @@
 import { fail, jup } from "@/lib/server/http";
+import { guard } from "@/lib/server/guard";
 import { isMint } from "@/lib/format";
 
 export async function GET(req: Request) {
+  const blocked = await guard(req, "quote");
+  if (blocked) return blocked;
   const u = new URL(req.url).searchParams;
   const inputMint = u.get("in") || "";
   const outputMint = u.get("out") || "";

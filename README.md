@@ -1,0 +1,65 @@
+# Coin Trench
+
+A real-time Solana "trenches" terminal: live Pump.fun launches, volume leaders and trending pools,
+candlestick charts, trades, and wallet swaps through Jupiter. Built with Next.js (App Router) and React.
+
+> Branding is placeholder. Change the name, title and links in `src/lib/config.ts`, the logo in
+> `src/components/TokenIcon.tsx` (`Logo`) and `src/app/icon.svg`, and colors at the top of `src/app/globals.css`.
+
+## Features
+
+- **Trenches board**: three live columns (New Pairs, Pump.fun Vol, Trending) with 5m/1h/6h/24h windows,
+  per-column focus, pause and filters, global filters, sort, and display options.
+- **Hot ticker** of trending tokens and a **launch rail** fed live by the PumpPortal websocket.
+- **Token page**: TradingView Lightweight Charts candles (1m to 1d, price or market cap), trades, buys, sells,
+  traders, window stats, token details and audit (mint/freeze authority, holders, top holders).
+- **Wallet + swaps**: Phantom, Solflare, Backpack and any Wallet Standard wallet. Buy and sell any token through
+  Jupiter, with live quotes, slippage, priority fee cap, an optional review step, and on-chain confirmation.
+- **Watchlist, recent, price alerts (with browser notifications), compare (up to 4), hidden tokens, search** (`/` shortcut,
+  by name, ticker or contract address). All saved in the visitor's browser.
+
+## Data sources (free, no keys required)
+
+| Data | Source |
+| --- | --- |
+| New tokens, pump.fun volume leaders, token stats, search, prices | Jupiter Tokens API (`lite-api.jup.ag`) |
+| Trending pools, OHLCV candles, trades, pool lookup | GeckoTerminal API |
+| Live launch stream | PumpPortal websocket (browser) |
+| Quotes and swap transactions | Jupiter Swap API |
+| Balances, confirmations | Solana RPC (server-side proxy at `/api/rpc`) |
+
+All upstream calls go through the app's own `/api/*` routes, which cache responses (Next.js data cache plus
+`s-maxage` headers) so many visitors share a few upstream requests. GeckoTerminal's free tier is about 30 requests
+per minute; for real traffic add a CoinGecko on-chain Pro key.
+
+## Environment variables
+
+Copy `.env.example` to `.env.local`:
+
+- `SOLANA_RPC_URL`: **set a private RPC in production** (Helius, QuickNode, Triton…). The public endpoint is heavily rate limited.
+- `COINGECKO_PRO_API_KEY` (optional): higher limits for charts, trades and trending.
+- `JUPITER_API_KEY` (optional): uses `api.jup.ag` instead of the free lite API.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+## Deploy to Vercel
+
+1. Import this repository in Vercel (framework preset: Next.js, no extra settings).
+2. Add the environment variables above in Project → Settings → Environment Variables.
+3. Deploy.
+
+## How swaps work
+
+1. The browser asks `/api/quote` for a Jupiter quote (refreshed every 10 s).
+2. On confirm, `/api/swap` asks Jupiter to build an **unsigned** transaction for the connected wallet.
+3. The wallet shows the transaction; the user approves, and the wallet signs and sends it.
+4. The app polls the signature through `/api/rpc` and reports the result with a Solscan link.
+
+The server never sees or holds private keys. Memecoins are extremely risky; test with small amounts first.
